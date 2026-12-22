@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from fastapi import FastAPI, Request, Response
 
 from truthgate import __version__
@@ -73,6 +80,10 @@ def create_fastapi_app(*, max_body_bytes: int = DEFAULT_MAX_BODY_BYTES) -> FastA
             )
             headers = {k: v for k, v in http_resp.headers.items() if k.lower() != "content-length"}
             return Response(content=http_resp.body, status_code=http_resp.status, headers=headers)
+
+        if request.method == "POST" and (target == "/mcp" or target.startswith("/mcp?") or target == "/messages" or target == "/"):
+            if not body or not body.strip() or body.strip() == b"{}":
+                body = b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 
         http_resp = core_app.handle_http(request.method, target, request.headers, body)
         headers = {k: v for k, v in http_resp.headers.items() if k.lower() != "content-length"}
